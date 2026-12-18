@@ -756,7 +756,7 @@
 
 <script>
 const App = (() => {
-  const APP_VERSION = '2026-12-18-96';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
+  const APP_VERSION = '2026-12-18-97';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
   const APP_URL = 'https://app.plagolf.com/';   // dominio canónico: los links de invitación y códigos SIEMPRE usan éste
   const KEY = 'rayas-campestre-v2';
   const uid = () => Math.random().toString(36).slice(2,9);
@@ -4195,9 +4195,11 @@ const App = (() => {
     const salidaTimes=(lastDay&&Array.isArray(lastDay.salidaTimes))?lastDay.salidaTimes.slice():['2:10','2:20'];
     const d={id:uid(),date,label,playing:[],salidas:[[],[]],start:1,holes:18,courseId:lastCourse,salidaTimes,doubles:{},closed:false,scores:{},
       bets:snapshotBets(),customBets:activeCustomList()};   // snapshot: las apuestas del día se congelan al crearlo
-    state.days.unshift(d); state.currentDayId=d.id; rememberCurDay(); save(); closeModal(); go('day');
+    state.days.unshift(d); state.currentDayId=d.id; rememberCurDay();
+    curScoreGroup=0; curHoleNav=0; _holeRestoredFor=d.id;   // jugada nueva → arranca en el primer hoyo (antes heredaba el hoyo del día anterior)
+    save(); closeModal(); go('day');
   }
-  function switchDay(id){ state.currentDayId=id; rememberCurDay(); save(); render(); }
+  function switchDay(id){ state.currentDayId=id; rememberCurDay(); _holeRestoredFor=null; restoreHole(); save(); render(); }   // restaura el hoyo de ESE día (o su primer pendiente), no el del día que venías viendo
 
   function daysModal(){
     const admin=isAdmin();
@@ -4242,7 +4244,7 @@ const App = (() => {
     const d=state.days.find(x=>x.id===id); if(!d) return;
     confirmModal(`¿Eliminar “${d.label}”? Se borran sus capturas. No se puede deshacer.`, 'Eliminar', ()=>{
       state.days=state.days.filter(x=>x.id!==id);
-      if(state.currentDayId===id) state.currentDayId=(state.days[0]&&state.days[0].id)||null;
+      if(state.currentDayId===id){ state.currentDayId=(state.days[0]&&state.days[0].id)||null; _holeRestoredFor=null; restoreHole(); }
       save(); closeModal(); render();
     });
   }
