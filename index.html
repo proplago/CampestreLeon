@@ -756,7 +756,7 @@
 
 <script>
 const App = (() => {
-  const APP_VERSION = '2026-07-10-95';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
+  const APP_VERSION = '2026-12-18-96';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
   const APP_URL = 'https://app.plagolf.com/';   // dominio canónico: los links de invitación y códigos SIEMPRE usan éste
   const KEY = 'rayas-campestre-v2';
   const uid = () => Math.random().toString(36).slice(2,9);
@@ -3301,7 +3301,7 @@ const App = (() => {
         <div class="hnp">Par ${h.par} · HCP ${h.si} · ${curHoleNav+1} de ${order.length}</div></div>
       <button onclick="App.navHole(1)" ${curHoleNav===last?'disabled':''}>›</button>
     </div>`;
-    if(_backend==='fb') html+=`<div style="text-align:center;margin:2px 0 10px"><button class="btn sm outline" onclick="App.capturePhoto(${h.n})">📷 Foto del hoyo ${h.n}</button></div>`;
+    if(_backend==='fb') html+=`<div style="text-align:center;margin:2px 0 10px"><button class="btn sm outline" onclick="App.capturePhoto(${h.n})">📷 Foto del hoyo ${h.n}</button> <button class="btn sm outline" onclick="App.capturePhoto(${h.n},true)">🖼️ De la galería</button></div>`;
 
     html+=`<div class="card" style="padding:8px">`;
     gids.forEach(id=>{
@@ -5500,7 +5500,7 @@ const App = (() => {
     if(_backend!=='fb'){ toast('Las fotos necesitan conexión'); return; }
     modal(`<h3>📷 Fotos · ${_esc(d.label||'')}</h3>
       <div id="phGrid" class="phgrid"><div class="hint">Cargando…</div></div>
-      <input id="phFile" type="file" accept="image/*" capture="environment" style="display:none" onchange="App.onPhotoPick(this)">
+      <input id="phFile" type="file" accept="image/*" style="display:none" onchange="App.onPhotoPick(this)">
       <div class="row" style="gap:8px;margin-top:12px;align-items:center">
         <select id="phTag" class="txt" style="flex:1"><option value="">Del día (todos)</option>${dayPlayers(d).filter(Boolean).map(id=>`<option value="${id}">${_esc(pname(id))}</option>`).join('')}</select>
         <button class="btn sm" onclick="document.getElementById('phFile').click()">+ Agregar foto</button></div>
@@ -5538,11 +5538,13 @@ const App = (() => {
     <div class="row" style="gap:8px;margin-top:14px"><button class="btn block" onclick="App.sharePolaroid('${dayId}','${id}')">📲 Guardar/Compartir</button>
     <button class="btn outline" onclick="App.photosModal()">← Fotos</button></div>`); }
   let _capPhotoHole=null;
-  function capturePhoto(holeN){ const d=curDay(); if(!d) return;
+  function capturePhoto(holeN,fromLib){ const d=curDay(); if(!d) return;
     if(_backend!=='fb'){ toast('Las fotos necesitan conexión'); return; }
     _capPhotoHole=holeN;
-    let inp=document.getElementById('capPhFile');
-    if(!inp){ inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.capture='environment'; inp.id='capPhFile'; inp.style.display='none'; inp.onchange=function(){ onCapPhotoPick(inp); }; document.body.appendChild(inp); }
+    // Dos inputs: con capture abre directo la cámara; sin capture deja escoger de la galería/fototeca.
+    const iid=fromLib?'capPhLib':'capPhFile';
+    let inp=document.getElementById(iid);
+    if(!inp){ inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; if(!fromLib) inp.setAttribute('capture','environment'); inp.id=iid; inp.style.display='none'; inp.onchange=function(){ onCapPhotoPick(inp); }; document.body.appendChild(inp); }
     inp.value=''; inp.click(); }
   function onCapPhotoPick(input){ const f=input.files&&input.files[0]; if(!f) return; const d=curDay(); if(!d) return;
     if(!/^image\//.test(f.type)){ toast('Solo imágenes'); input.value=''; return; }
