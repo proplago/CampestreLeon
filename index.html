@@ -756,7 +756,7 @@
 
 <script>
 const App = (() => {
-  const APP_VERSION = '2026-12-23-99';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
+  const APP_VERSION = '2026-12-23-101';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
   const APP_URL = 'https://app.plagolf.com/';   // dominio canónico: los links de invitación y códigos SIEMPRE usan éste
   const KEY = 'rayas-campestre-v2';
   const uid = () => Math.random().toString(36).slice(2,9);
@@ -1252,7 +1252,15 @@ const App = (() => {
   function curDayKey(){ return 'cl_curday::'+ACTIVE_LEAGUE; }
   function rememberCurDay(){ try{ if(state.currentDayId) localStorage.setItem(curDayKey(), state.currentDayId); }catch(e){} }
   // Al abrir: respeta el día que el usuario tenía (persistido); si no hay uno válido, cae en el más reciente. NO pisa su selección en un refresh.
+  // Al abrir la app (y cuando aparece una jugada NUEVA de otro teléfono) se va solo al día más reciente:
+  // antes restauraba el último día visto y los jugadores caían en la jugada anterior ("yo no estoy").
+  let _knownNewest=null;
   function autoPickDay(){ if(!state.days||!state.days.length) return;
+    const newest=mostRecentDayId();
+    if(newest && newest!==_knownNewest){ const first=_knownNewest===null; _knownNewest=newest;
+      if(state.currentDayId!==newest){ state.currentDayId=newest; rememberCurDay();
+        if(!first){ const nd=state.days.find(d=>d.id===newest); try{ toast('Nueva jugada: '+((nd&&nd.label)||'')); }catch(e){} } }
+      return; }
     if(state.days.some(d=>d.id===state.currentDayId)) return;                 // ya hay un día válido → respétalo
     try{ const saved=localStorage.getItem(curDayKey()); if(saved && state.days.some(d=>d.id===saved)){ state.currentDayId=saved; return; } }catch(e){}   // restaura el último que vio
     state.currentDayId=mostRecentDayId(); rememberCurDay(); }
@@ -5590,7 +5598,7 @@ if(!window.__TEST__) App.init();   // tests.html pone __TEST__=true para usar Ap
 (function(){
   if(window.__TEST__) return;
   var SEL='.btn,.card,.prow,.hcard,.board,.txt,.qk,.seg button,.icbtn,.avatar,.stepper,.hero,.lb,.podium,.obcard,.ob-step,.egcard,.hj-card,.valbar,.capfoot-info,.medsum,.prof-stats>div,.tbadge,.us-season,.phthumb,.phcell,.addsel,.hbh-sc,.cmpsel select,.pmini,.omini,.flag,.dlog,.expbtn,.ace-banner,.osel,.timeinp,.toast,.daycard,.tile';
-  var SM=0.6, PROPS=['border-radius','clip-path','-webkit-clip-path','border-color','background-image','background-size','background-repeat','background-origin','background-color','box-shadow','filter'];
+  var SM=0.6, PROPS=['border-width','padding-top','padding-right','padding-bottom','padding-left','border-radius','clip-path','-webkit-clip-path','border-color','background-image','background-size','background-repeat','background-origin','background-color','box-shadow','filter'];
   function f(n){ return Math.round(n*100)/100; }
   function path(w,h,R,ox,oy){ ox=ox||0; oy=oy||0;
     var mx=Math.min(w,h)/2; R=Math.min(R,mx); var s=SM, p=(1+s)*R;
@@ -5612,7 +5620,8 @@ if(!window.__TEST__) App.init();   // tests.html pone __TEST__=true para usar Ap
       out.push('drop-shadow('+(n[0]||0)+'px '+(n[1]||0)+'px '+((n[2]||0)/2)+'px '+col+')'); });
     return out.join(' '); }
   function proc(el){
-    var st=el.style; if(el.__sq){ PROPS.forEach(function(k){ st.removeProperty(k); }); el.__sq=false; }
+    var st=el.style; if(el.__sq){ PROPS.forEach(function(k){ st.removeProperty(k); }); if(el.__sqpos) st.removeProperty('position'); el.__sq=false; el.__sqpos=false; }
+    if(el.__sqov){ el.__sqov.remove(); el.__sqov=null; }
     var w=el.offsetWidth, h=el.offsetHeight; if(!w||!h) return;
     var cs=getComputedStyle(el), r=parseFloat(cs.borderTopLeftRadius);
     if(!(r>=4) || /%/.test(cs.borderTopLeftRadius)) return;
@@ -5628,7 +5637,15 @@ if(!window.__TEST__) App.init();   // tests.html pone __TEST__=true para usar Ap
       st.setProperty('background-color','transparent','important'); st.setProperty('box-shadow','none','important'); st.setProperty('filter',flt,'important');
     } else {
       var cp='path("'+path(w,h,r)+'")'; st.setProperty('clip-path',cp,'important'); st.setProperty('-webkit-clip-path',cp,'important');
-      if(stroke && solid) st.setProperty('background-image',svg(w,h,stroke),'important');
+      if(stroke && el.children.length){   // con hijos que tapan las orillas (contadores, tablas): el borde va en una capa ENCIMA
+        var ov=document.createElement('i'); ov.setAttribute('aria-hidden','true');
+        // overflow:hidden recorta en la caja de padding: se quita el borde real y se compensa con padding para que el trazo quede dentro
+        ['Top','Right','Bottom','Left'].forEach(function(sd){ st.setProperty('padding-'+sd.toLowerCase(),(parseFloat(cs['padding'+sd])+bw)+'px','important'); });
+        st.setProperty('border-width','0','important');
+        ov.style.cssText='position:absolute;left:0;top:0;width:'+w+'px;height:'+h+'px;pointer-events:none;z-index:3;background:'+svg(w,h,stroke)+' no-repeat 0 0/100% 100%';
+        if(cs.position==='static'){ st.setProperty('position','relative'); el.__sqpos=true; }
+        el.appendChild(ov); el.__sqov=ov; st.setProperty('border-color','transparent','important');
+      } else if(stroke && solid) st.setProperty('background-image',svg(w,h,stroke),'important');
       if(cs.boxShadow!=='none' && !/inset/.test(cs.boxShadow)) st.setProperty('box-shadow','none','important');
     }
     if(st.getPropertyValue('background-image')){ st.setProperty('background-size','100% 100%','important'); st.setProperty('background-repeat','no-repeat','important'); st.setProperty('background-origin','border-box','important'); }
