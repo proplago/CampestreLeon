@@ -756,7 +756,7 @@
 
 <script>
 const App = (() => {
-  const APP_VERSION = '2026-12-23-98';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
+  const APP_VERSION = '2026-12-23-99';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
   const APP_URL = 'https://app.plagolf.com/';   // dominio canónico: los links de invitación y códigos SIEMPRE usan éste
   const KEY = 'rayas-campestre-v2';
   const uid = () => Math.random().toString(36).slice(2,9);
@@ -5583,8 +5583,7 @@ const App = (() => {
       navState:function(){ return {grupo:curScoreGroup, hoyo:curHoleNav}; } } };
 })();
 if(!window.__TEST__) App.init();   // tests.html pone __TEST__=true para usar App.__test sin arrancar la UI
-</script>
-<script>
+// (va en el MISMO bloque de script: tests.html extrae uno solo)
 /* ---- Esquinas continuas estilo Apple ("squircle", suavizado 0.6 como iOS) ----
    Safari aún no soporta CSS corner-shape, así que se dibuja la forma con clip-path + SVG.
    Solo toca la PRESENTACIÓN de recuadros y botones (no la lógica). Píldoras y círculos se quedan igual. */
