@@ -756,7 +756,7 @@
 
 <script>
 const App = (() => {
-  const APP_VERSION = '2026-12-18-97';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
+  const APP_VERSION = '2026-12-23-98';   // ⬆️ SUBIR en cada deploy: la app se auto-recarga cuando detecta una versión distinta
   const APP_URL = 'https://app.plagolf.com/';   // dominio canónico: los links de invitación y códigos SIEMPRE usan éste
   const KEY = 'rayas-campestre-v2';
   const uid = () => Math.random().toString(36).slice(2,9);
@@ -3301,7 +3301,7 @@ const App = (() => {
         <div class="hnp">Par ${h.par} · HCP ${h.si} · ${curHoleNav+1} de ${order.length}</div></div>
       <button onclick="App.navHole(1)" ${curHoleNav===last?'disabled':''}>›</button>
     </div>`;
-    if(_backend==='fb') html+=`<div style="text-align:center;margin:2px 0 10px"><button class="btn sm outline" onclick="App.capturePhoto(${h.n})">📷 Foto del hoyo ${h.n}</button> <button class="btn sm outline" onclick="App.capturePhoto(${h.n},true)">🖼️ De la galería</button></div>`;
+    if(_backend==='fb') html+=`<div style="text-align:center;margin:2px 0 10px"><button class="btn sm outline" onclick="App.capturePhoto(${h.n})">📷 Foto del hoyo ${h.n}</button></div>`;
 
     html+=`<div class="card" style="padding:8px">`;
     gids.forEach(id=>{
@@ -5540,13 +5540,12 @@ const App = (() => {
     <div class="row" style="gap:8px;margin-top:14px"><button class="btn block" onclick="App.sharePolaroid('${dayId}','${id}')">📲 Guardar/Compartir</button>
     <button class="btn outline" onclick="App.photosModal()">← Fotos</button></div>`); }
   let _capPhotoHole=null;
-  function capturePhoto(holeN,fromLib){ const d=curDay(); if(!d) return;
+  function capturePhoto(holeN){ const d=curDay(); if(!d) return;
     if(_backend!=='fb'){ toast('Las fotos necesitan conexión'); return; }
     _capPhotoHole=holeN;
-    // Dos inputs: con capture abre directo la cámara; sin capture deja escoger de la galería/fototeca.
-    const iid=fromLib?'capPhLib':'capPhFile';
-    let inp=document.getElementById(iid);
-    if(!inp){ inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; if(!fromLib) inp.setAttribute('capture','environment'); inp.id=iid; inp.style.display='none'; inp.onchange=function(){ onCapPhotoPick(inp); }; document.body.appendChild(inp); }
+    // SIN atributo capture: el teléfono ofrece en un solo menú tomar foto o escoger de la fototeca.
+    let inp=document.getElementById('capPhFile');
+    if(!inp){ inp=document.createElement('input'); inp.type='file'; inp.accept='image/*'; inp.id='capPhFile'; inp.style.display='none'; inp.onchange=function(){ onCapPhotoPick(inp); }; document.body.appendChild(inp); }
     inp.value=''; inp.click(); }
   function onCapPhotoPick(input){ const f=input.files&&input.files[0]; if(!f) return; const d=curDay(); if(!d) return;
     if(!/^image\//.test(f.type)){ toast('Solo imágenes'); input.value=''; return; }
@@ -5584,6 +5583,72 @@ const App = (() => {
       navState:function(){ return {grupo:curScoreGroup, hoyo:curHoleNav}; } } };
 })();
 if(!window.__TEST__) App.init();   // tests.html pone __TEST__=true para usar App.__test sin arrancar la UI
+</script>
+<script>
+/* ---- Esquinas continuas estilo Apple ("squircle", suavizado 0.6 como iOS) ----
+   Safari aún no soporta CSS corner-shape, así que se dibuja la forma con clip-path + SVG.
+   Solo toca la PRESENTACIÓN de recuadros y botones (no la lógica). Píldoras y círculos se quedan igual. */
+(function(){
+  if(window.__TEST__) return;
+  var SEL='.btn,.card,.prow,.hcard,.board,.txt,.qk,.seg button,.icbtn,.avatar,.stepper,.hero,.lb,.podium,.obcard,.ob-step,.egcard,.hj-card,.valbar,.capfoot-info,.medsum,.prof-stats>div,.tbadge,.us-season,.phthumb,.phcell,.addsel,.hbh-sc,.cmpsel select,.pmini,.omini,.flag,.dlog,.expbtn,.ace-banner,.osel,.timeinp,.toast,.daycard,.tile';
+  var SM=0.6, PROPS=['border-radius','clip-path','-webkit-clip-path','border-color','background-image','background-size','background-repeat','background-origin','background-color','box-shadow','filter'];
+  function f(n){ return Math.round(n*100)/100; }
+  function path(w,h,R,ox,oy){ ox=ox||0; oy=oy||0;
+    var mx=Math.min(w,h)/2; R=Math.min(R,mx); var s=SM, p=(1+s)*R;
+    if(p>mx){ s=Math.max(0,mx/R-1); p=Math.min(p,mx); }
+    var arc=90*(1-s), L=Math.sin(arc/2*Math.PI/180)*R*Math.SQRT2, al=(90-arc)/2,
+        p34=R*Math.tan(al/2*Math.PI/180), be=45*s*Math.PI/180, c=p34*Math.cos(be), d=c*Math.tan(be),
+        b=(p-L-c-d)/3, a=2*b; a=f(a); b=f(b); c=f(c); d=f(d); L=f(L); R=f(R);
+    var ab=f(a+b), abc=f(a+b+c), bc=f(b+c);
+    return 'M'+f(ox+w-p)+' '+f(oy)+'c'+a+' 0 '+ab+' 0 '+abc+' '+d+'a'+R+' '+R+' 0 0 1 '+L+' '+L+'c'+d+' '+c+' '+d+' '+bc+' '+d+' '+abc
+      +'L'+f(ox+w)+' '+f(oy+h-p)+'c0 '+a+' 0 '+ab+' '+(-d)+' '+abc+'a'+R+' '+R+' 0 0 1 '+(-L)+' '+L+'c'+(-c)+' '+d+' '+(-bc)+' '+d+' '+(-abc)+' '+d
+      +'L'+f(ox+p)+' '+f(oy+h)+'c'+(-a)+' 0 '+(-ab)+' 0 '+(-abc)+' '+(-d)+'a'+R+' '+R+' 0 0 1 '+(-L)+' '+(-L)+'c'+(-d)+' '+(-c)+' '+(-d)+' '+(-bc)+' '+(-d)+' '+(-abc)
+      +'L'+f(ox)+' '+f(oy+p)+'c0 '+(-a)+' 0 '+(-ab)+' '+d+' '+(-abc)+'a'+R+' '+R+' 0 0 1 '+L+' '+(-L)+'c'+c+' '+(-d)+' '+bc+' '+(-d)+' '+abc+' '+(-d)+'Z';
+  }
+  function svg(w,h,inner){ return 'url("data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="'+w+'" height="'+h+'" viewBox="0 0 '+w+' '+h+'">'+inner+'</svg>')+'")'; }
+  function vis(col){ return col && col!=='transparent' && !/rgba\([^)]*,\s*0\)$/.test(col); }
+  function shadowToFilter(bs){ if(!bs||bs==='none'||/inset/.test(bs)) return null;
+    var out=[], parts=bs.split(/,(?![^(]*\))/);
+    parts.forEach(function(x){ var col=(x.match(/rgba?\([^)]*\)|#[0-9a-f]+/i)||['rgba(0,0,0,.1)'])[0]; var n=x.replace(col,'').trim().split(/\s+/).map(parseFloat);
+      out.push('drop-shadow('+(n[0]||0)+'px '+(n[1]||0)+'px '+((n[2]||0)/2)+'px '+col+')'); });
+    return out.join(' '); }
+  function proc(el){
+    var st=el.style; if(el.__sq){ PROPS.forEach(function(k){ st.removeProperty(k); }); el.__sq=false; }
+    var w=el.offsetWidth, h=el.offsetHeight; if(!w||!h) return;
+    var cs=getComputedStyle(el), r=parseFloat(cs.borderTopLeftRadius);
+    if(!(r>=4) || /%/.test(cs.borderTopLeftRadius)) return;
+    if(cs.borderTopRightRadius!==cs.borderTopLeftRadius||cs.borderBottomLeftRadius!==cs.borderTopLeftRadius||cs.borderBottomRightRadius!==cs.borderTopLeftRadius) return;
+    if(r>=Math.min(w,h)/2-0.5) return;                       // píldoras y círculos: se quedan
+    var bw=parseFloat(cs.borderTopWidth)||0, bc=cs.borderTopColor;
+    var uni=bw>0 && ['Right','Bottom','Left'].every(function(sd){ return parseFloat(cs['border'+sd+'Width'])===bw && cs['border'+sd+'Color']===bc; });
+    var stroke=(uni&&vis(bc))?'<path d="'+path(w-bw,h-bw,Math.max(0,r-bw/2),bw/2,bw/2)+'" fill="none" stroke="'+bc+'" stroke-width="'+bw+'"/>':'';
+    var flt=shadowToFilter(cs.boxShadow), solid=cs.backgroundImage==='none';
+    st.setProperty('border-radius','0','important');
+    if(flt && solid && cs.overflow==='visible' && cs.position!=='fixed'){        // con sombra: se pinta la forma y la sombra la sigue
+      st.setProperty('background-image',svg(w,h,'<path d="'+path(w,h,r)+'" fill="'+cs.backgroundColor+'"/>'+stroke),'important');
+      st.setProperty('background-color','transparent','important'); st.setProperty('box-shadow','none','important'); st.setProperty('filter',flt,'important');
+    } else {
+      var cp='path("'+path(w,h,r)+'")'; st.setProperty('clip-path',cp,'important'); st.setProperty('-webkit-clip-path',cp,'important');
+      if(stroke && solid) st.setProperty('background-image',svg(w,h,stroke),'important');
+      if(cs.boxShadow!=='none' && !/inset/.test(cs.boxShadow)) st.setProperty('box-shadow','none','important');
+    }
+    if(st.getPropertyValue('background-image')){ st.setProperty('background-size','100% 100%','important'); st.setProperty('background-repeat','no-repeat','important'); st.setProperty('background-origin','border-box','important'); }
+    if(stroke && solid) st.setProperty('border-color','transparent','important');
+    el.__sq=true;
+  }
+  var q=new Set(), raf=0;
+  function queue(el){ q.add(el); if(!raf) raf=requestAnimationFrame(flush); }
+  function flush(){ raf=0; var list=Array.from(q); q.clear(); list.forEach(function(el){ if(el.isConnected){ try{ proc(el); ro.observe(el); }catch(e){} } }); }
+  var ro=new ResizeObserver(function(es){ es.forEach(function(e){ queue(e.target); }); });
+  function scan(root){ if(root.nodeType!==1) return; if(root.matches&&root.matches(SEL)) queue(root); root.querySelectorAll&&root.querySelectorAll(SEL).forEach(queue); }
+  function start(){ scan(document.body);
+    new MutationObserver(function(ms){ ms.forEach(function(m){
+      if(m.type==='attributes'){ if(m.target.matches&&m.target.matches(SEL)) queue(m.target); else if(m.target.__sq) queue(m.target); }
+      else m.addedNodes.forEach(scan); }); }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+  }
+  if(typeof ResizeObserver==='undefined') return;
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',start); else start();
+})();
 </script>
 </body>
 </html>
